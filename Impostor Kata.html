@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Impostor Kata</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>tailwind.config={darkMode:'class'}</script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent;background:#f1f5f9;color:#1e293b}
+.dark body{background:#020617;color:#f1f5f9}
+.hidden{display:none!important}
+</style>
+</head>
+<body class="min-h-screen">
+<header class="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+ <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
+  <div><h1 class="font-extrabold">🕵️ Impostor Kata</h1><p id="hdrSub" class="text-xs text-slate-500">Moderator memegang HP</p></div>
+  <div class="flex gap-2">
+   <button onclick="document.documentElement.classList.toggle('dark')" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800">🌓</button>
+   <button id="resetBtn" onclick="confirmReset()" class="h-9 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm">↺</button>
+  </div>
+ </div>
+</header>
+<main class="max-w-md mx-auto p-4">
+
+<section id="setup" class="space-y-4">
+ <div class="bg-indigo-600 text-white p-5 rounded-2xl">
+  <h2 class="text-lg font-extrabold">Atur Permainan</h2>
+  <p class="text-xs text-indigo-100 mt-1">Impostor <b>tidak tahu</b> dirinya impostor. Jumlah impostor diacak otomatis sesuai jumlah pemain.</p>
+ </div>
+ <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
+  <div>
+   <label class="block text-xs font-bold uppercase text-slate-500 mb-2">Jumlah Pemain</label>
+   <div class="flex items-center gap-3">
+    <button onclick="step(-1)" class="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 text-2xl font-bold">−</button>
+    <input id="playerInput" type="number" inputmode="numeric" min="3" value="8" oninput="updateInfo()" class="flex-1 text-center text-2xl font-extrabold bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl py-2">
+    <button onclick="step(1)" class="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 text-2xl font-bold">+</button>
+   </div>
+   <p id="impInfo" class="mt-3 text-xs p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 font-medium"></p>
+  </div>
+  <div>
+   <label class="block text-xs font-bold uppercase text-slate-500 mb-2">Kategori Kata</label>
+   <select id="cat" onchange="document.getElementById('custom').classList.toggle('hidden',this.value!=='CUSTOM')" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm font-semibold"></select>
+  </div>
+  <div id="custom" class="hidden space-y-2">
+   <input id="cw" placeholder="Kata pemain biasa, mis: Nasi Goreng" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm">
+   <input id="iw" placeholder="Kata impostor (mirip), mis: Mie Goreng" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm">
+  </div>
+ </div>
+ <p id="toast" class="hidden text-center text-sm font-semibold text-rose-600"></p>
+ <button onclick="startGame()" class="w-full py-4 bg-indigo-600 text-white font-bold rounded-2xl shadow-lg active:scale-[0.98]">▶ Kocok & Bagi Kartu</button>
+</section>
+
+<section id="cards" class="hidden space-y-4">
+ <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl flex justify-between">
+  <div><div class="text-xs text-slate-400 font-bold uppercase">Kategori</div><div id="catBadge" class="text-sm font-bold text-indigo-600 dark:text-indigo-400"></div></div>
+  <div class="text-right"><div class="text-xs text-slate-400 font-bold uppercase">Kartu Dibuka</div><div id="opened" class="text-sm font-extrabold"></div></div>
+ </div>
+ <p class="text-xs text-center text-slate-500">Bergantian memegang HP. Setiap pemain hanya membaca kartunya sendiri!</p>
+ <div id="grid" class="grid grid-cols-3 gap-3"></div>
+ <button id="toDisc" onclick="startDiscussion()" class="hidden w-full py-4 bg-emerald-600 text-white font-bold rounded-2xl">Semua Selesai! Masuk Diskusi →</button>
+</section>
+
+<section id="disc" class="hidden space-y-4">
+ <div class="bg-slate-900 text-white p-5 rounded-2xl text-center">
+  <div class="text-xs font-semibold text-amber-400 mb-1">💬 Fase Diskusi</div>
+  <h2 class="text-xl font-extrabold">Sebutkan 1 Kata Petunjuk!</h2>
+  <p class="text-xs text-slate-300 mt-1">Bergantian, tanpa membocorkan kata kunci.</p>
+ </div>
+ <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 text-center">
+  <div class="text-xs text-slate-400 font-bold uppercase">Pemain Pertama</div>
+  <div id="starter" class="text-lg font-extrabold text-indigo-600 dark:text-indigo-400 my-1"></div>
+  <button onclick="pickStarter()" class="text-xs underline text-slate-500">Acak ulang</button>
+ </div>
+ <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 text-center">
+  <div class="text-xs text-slate-400 font-bold uppercase">Timer Diskusi</div>
+  <div id="time" class="text-4xl font-black font-mono my-2">02:00</div>
+  <div class="flex justify-center gap-2 mb-2">
+   <button onclick="adj(-30)" class="px-3 py-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-xs font-bold">−30d</button>
+   <button onclick="adj(30)" class="px-3 py-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-xs font-bold">+30d</button>
+  </div>
+  <div class="flex justify-center gap-2">
+   <button id="tBtn" onclick="toggleTimer()" class="px-4 py-2 bg-indigo-600 text-white text-xs font-bold rounded-xl">▶ Mulai</button>
+   <button onclick="resetTimer()" class="px-3 py-2 bg-slate-100 dark:bg-slate-800 text-xs font-bold rounded-xl">Reset</button>
+  </div>
+ </div>
+ <button onclick="reveal()" class="w-full py-4 bg-rose-600 text-white font-bold rounded-2xl">🎭 Buka Rahasia Impostor</button>
+</section>
+</main>
+
+<div id="mConfirm" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
+ <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 max-w-xs w-full text-center space-y-3">
+  <div class="text-4xl">🔒</div>
+  <h3 id="cTitle" class="text-lg font-extrabold"></h3>
+  <p class="text-xs text-slate-500">Pastikan pemain lain tidak melihat layar.</p>
+  <button onclick="viewCard()" class="w-full py-3 bg-indigo-600 text-white font-bold text-sm rounded-xl">Ya, Saya Pemain Ini</button>
+  <button onclick="closeConfirm()" class="w-full py-2.5 bg-slate-100 dark:bg-slate-800 text-xs font-semibold rounded-xl">Batal</button>
+ </div>
+</div>
+
+<div id="mCard" class="hidden fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
+ <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 max-w-xs w-full text-center space-y-4">
+  <span id="vBadge" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800"></span>
+  <h4 class="text-xs text-slate-400 font-semibold uppercase">Kata Kunci Anda</h4>
+  <div class="py-6 px-4 bg-slate-50 dark:bg-slate-800 border-2 border-dashed border-indigo-300 dark:border-indigo-900 rounded-2xl">
+   <div id="vWord" class="text-2xl font-black text-indigo-600 dark:text-indigo-400 break-words"></div>
+  </div>
+  <p class="text-[11px] text-slate-400">Ingat kata ini, lalu sebutkan petunjuk terkait saat diskusi.</p>
+  <button onclick="closeCard()" class="w-full py-3.5 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold text-sm rounded-xl">🔒 Sembunyikan & Kunci</button>
+ </div>
+</div>
+
+<div id="mReveal" class="hidden fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
+ <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 max-w-xs w-full text-center space-y-4 max-h-full overflow-y-auto">
+  <div class="text-4xl">🕵️</div>
+  <h3 class="text-xl font-black">Rahasia Terbongkar!</h3>
+  <p id="rSum" class="text-xs text-slate-500"></p>
+  <div class="p-4 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 rounded-2xl space-y-2">
+   <div id="rWho" class="text-lg font-black text-rose-600 dark:text-rose-400 break-words"></div>
+   <div class="text-xs text-left pt-2 border-t border-rose-200 dark:border-rose-900/40 space-y-1">
+    <div>Kata Pemain Biasa: <b id="rCiv" class="text-indigo-600 dark:text-indigo-400"></b></div>
+    <div>Kata Impostor: <b id="rImp" class="text-rose-600 dark:text-rose-400"></b></div>
+   </div>
+  </div>
+  <button onclick="toSetup()" class="w-full py-3.5 bg-indigo-600 text-white font-bold text-sm rounded-xl">🔄 Ronde Baru</button>
+  <button onclick="document.getElementById('mReveal').classList.add('hidden')" class="w-full py-2.5 bg-slate-100 dark:bg-slate-800 text-xs font-semibold rounded-xl">Tutup</button>
+ </div>
+</div>
+
+<script>
+// Format "kata biasa|kata impostor" (mirip tapi beda)
+const RAW={
+"🍲 Makanan & Minuman":"Nasi Goreng|Mie Goreng,Sate Ayam|Sate Kambing,Bakso|Siomay,Soto Ayam|Rawon,Rendang|Gulai,Martabak Manis|Kue Cubit,Es Cendol|Es Teler,Pempek|Tekwan,Gado-gado|Pecel,Ayam Geprek|Ayam Penyet,Kopi|Teh,Bubur Ayam|Lontong Sayur,Pizza|Burger,Nasi Uduk|Nasi Kuning,Roti Bakar|Pancake,Es Krim|Es Serut",
+"🦁 Hewan & Alam":"Kucing|Harimau,Anjing|Serigala,Kuda|Keledai,Lumba-lumba|Ikan Paus,Bebek|Angsa,Elang|Burung Hantu,Kambing|Domba,Kelinci|Hamster,Buaya|Komodo,Kupu-kupu|Capung,Semut|Rayap,Gunung|Bukit,Sungai|Danau,Hujan|Embun,Katak|Kodok,Ayam|Burung Merpati",
+"🏛️ Tempat & Bangunan":"Bioskop|Teater,Supermarket|Pasar Tradisional,Rumah Sakit|Klinik,Perpustakaan|Toko Buku,Bandara|Stasiun Kereta,Pantai|Danau,Kebun Binatang|Taman Safari,Masjid|Gereja,Sekolah|Kampus,Hotel|Villa,Kafe|Warung Kopi,Mall|Pasar Malam,Kolam Renang|Pantai,Gedung Pencakar Langit|Menara,Penjara|Kantor Polisi",
+"👨‍⚕️ Profesi & Pekerjaan":"Dokter|Perawat,Pilot|Masinis,Polisi|Tentara,Guru|Dosen,Koki|Barista,Fotografer|Videografer,Petani|Nelayan,Arsitek|Tukang Bangunan,Penyanyi|Pemain Band,Pengacara|Hakim,Programmer|Desainer,Satpam|Polisi,Kasir|Pramuniaga,Penulis|Jurnalis,Apoteker|Dokter Gigi",
+"🚀 Transportasi":"Pesawat Terbang|Helikopter,Sepeda Motor|Sepeda Listrik,Kapal Laut|Perahu Dayung,Kereta Cepat|MRT,Bus Kota|Angkot,Taksi|Ojek Online,Mobil|Truk,Becak|Bajaj,Sepeda|Sepatu Roda,Kapal Selam|Kapal Pesiar,Roket|Pesawat,Skuter|Motor,Kereta Api|Trem,Ambulans|Mobil Pemadam",
+"📱 Benda Sehari-hari":"Kacamata|Lensa Kontak,Laptop|Tablet,Jam Tangan|Smartwatch,Payung|Jas Hujan,Kipas Angin|AC,Headphone|Earphone,Sendok|Garpu,Sikat Gigi|Sikat Sepatu,Bantal|Guling,Kasur|Sofa,Pensil|Pulpen,Lemari|Rak Buku,Sapu|Pel,Kunci|Gembok,Cermin|Kaca Jendela,Tas Ransel|Tas Selempang,Lilin|Lampu Senter",
+"⚽ Olahraga & Hobi":"Sepak Bola|Futsal,Bulutangkis|Tenis Meja,Bola Basket|Bola Voli,Renang|Selancar,Lari Marathon|Jalan Cepat,Yoga|Senam,Tinju|Karate,Golf|Biliar,Catur|Dam,Memancing|Berburu,Mendaki|Camping,Bersepeda|Skateboard,Panahan|Menembak,Tenis|Squash,Menari|Aerobik,Menggambar|Melukis",
+"🎬 Film & Hiburan":"YouTube|TikTok,PlayStation|Xbox,Netflix|Disney+,Gitar|Ukulele,Komik|Novel,Konser|Festival,Podcast|Radio,Sulap|Akrobat,Stand-up Comedy|Lawak,Film Horor|Film Thriller,Anime|Kartun,Karaoke|Konser,Drama Korea|Sinetron,Game Online|Game Konsol,Instagram|Facebook",
+"🍎 Buah & Sayur":"Apel|Pir,Jeruk|Jeruk Nipis,Semangka|Melon,Pisang|Pepaya,Mangga|Nanas,Wortel|Lobak,Bayam|Kangkung,Tomat|Cabai,Bawang Merah|Bawang Putih,Kentang|Ubi,Anggur|Berry,Timun|Zukini,Durian|Nangka,Jagung|Padi,Brokoli|Kembang Kol,Strawberry|Ceri",
+"🌏 Negara & Kota":"Jakarta|Bandung,Bali|Lombok,Jepang|Korea,Malaysia|Singapura,Paris|London,Surabaya|Semarang,Yogyakarta|Solo,Amerika|Kanada,Arab Saudi|Mesir,Australia|Selandia Baru,Thailand|Vietnam,Medan|Palembang,Tokyo|Osaka,Italia|Spanyol,Brasil|Argentina",
+"🍳 Alat Dapur":"Wajan|Panci,Pisau|Gunting Dapur,Blender|Mixer,Magic Com|Kompor,Kulkas|Freezer,Spatula|Sendok Sayur,Talenan|Piring,Oven|Microwave,Teko|Ketel,Saringan|Parutan,Gelas|Mangkuk,Sumpit|Garpu,Panggangan|Penggorengan,Termos|Botol Minum,Toples|Kotak Makan",
+"📚 Pelajaran & Sekolah":"Matematika|Fisika,Biologi|Kimia,Sejarah|Geografi,Bahasa Indonesia|Bahasa Inggris,Penggaris|Busur,Papan Tulis|Proyektor,Upacara|Pramuka,Ujian|Kuis,Buku Tulis|Buku Paket,Kantin|Koperasi,Guru|Kepala Sekolah,Seragam|Baju Olahraga,Ekonomi|Akuntansi,Skripsi|Tesis,Perpustakaan|Laboratorium",
+"🎵 Musik":"Piano|Keyboard,Drum|Gendang,Biola|Cello,Gitar Listrik|Bass,Dangdut|Keroncong,Pop|Rock,Penyanyi|Rapper,Suling|Saxophone,Angklung|Gamelan,Orkes|Paduan Suara,Konser|Karaoke,Headset|Speaker,Lagu|Puisi,Trompet|Terompet,Harmonika|Akordeon"
+};
+const DB={};for(const k in RAW)DB[k]=RAW[k].split(',').map(s=>{const[a,b]=s.split('|');return{c:a,i:b}});
+
+const $=id=>document.getElementById(id);
+const G={n:8,imp:new Set(),civ:'',impW:'',opened:new Set(),pending:null,secs:120,iv:null,run:false,used:{}};
+
+// Rentang impostor otomatis sesuai jumlah pemain
+function range(n){
+ let min,max;
+ if(n<=4){min=max=1}
+ else if(n<=8){min=1;max=2}
+ else if(n<=14){min=1;max=3}
+ else{min=Math.ceil(n/8);max=Math.ceil(n/5)}
+ max=Math.min(max,Math.ceil(n/2)-1);min=Math.min(min,max);
+ return[min,max];
+}
+function getN(){const v=parseInt($('playerInput').value,10);return isNaN(v)?0:v}
+function step(d){$('playerInput').value=Math.max(3,(getN()||3)+d);updateInfo()}
+function updateInfo(){
+ const n=getN();
+ $('impInfo').textContent=n<3?'⚠️ Minimal 3 pemain.':`🎲 Untuk ${n} pemain, impostor diacak ${range(n).join('–')} orang.`.replace(/(\d+)–\1/,'$1');
+}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hidden');setTimeout(()=>t.classList.add('hidden'),2500)}
+
+(function init(){
+ const s=$('cat');
+ s.innerHTML='<option value="RANDOM">🎲 Kategori Acak</option>'+Object.keys(DB).map(k=>`<option>${k}</option>`).join('')+'<option value="CUSTOM">✏️ Kata Kustom</option>';
+ updateInfo();
+ if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
+})();
+
+function pickPair(key){
+ const list=DB[key];
+ let u=G.used[key]||(G.used[key]=new Set());
+ if(u.size>=list.length)u.clear(); // semua terpakai, mulai lagi
+ let idx;do{idx=Math.floor(Math.random()*list.length)}while(u.has(idx));
+ u.add(idx);
+ let p=list[idx];
+ // acak sisi: kata biasa/impostor ditukar agar tidak bisa ditebak
+ return Math.random()<.5?{c:p.c,i:p.i}:{c:p.i,i:p.c};
+}
+
+function startGame(){
+ const n=getN();
+ if(n<3){toast('Minimal 3 pemain.');return}
+ let c,i,name;
+ if($('cat').value==='CUSTOM'){
+  c=$('cw').value.trim();i=$('iw').value.trim();
+  if(!c||!i){toast('Isi kedua kata kustom dulu.');return}
+  name='Kustom';
+ }else{
+  let key=$('cat').value;
+  if(key==='RANDOM'){const ks=Object.keys(DB);key=ks[Math.floor(Math.random()*ks.length)]}
+  const p=pickPair(key);c=p.c;i=p.i;name=key;
+ }
+ const[min,max]=range(n);
+ const k=min+Math.floor(Math.random()*(max-min+1));
+ G.imp=new Set();
+ while(G.imp.size<k)G.imp.add(Math.floor(Math.random()*n));
+ Object.assign(G,{n,civ:c,impW:i,opened:new Set(),pending:null});
+ $('catBadge').textContent=name;
+ $('hdrSub').textContent=`${n} pemain`;
+ renderGrid();
+ show('cards');
+}
+
+function show(id){['setup','cards','disc'].forEach(s=>$(s).classList.toggle('hidden',s!==id))}
+
+function renderGrid(){
+ const g=$('grid');g.innerHTML='';
+ for(let i=0;i<G.n;i++){
+  const done=G.opened.has(i),b=document.createElement('button');
+  b.disabled=done;
+  b.onclick=()=>{G.pending=i;$('cTitle').textContent=`Apakah kamu Pemain ${i+1}?`;$('mConfirm').classList.remove('hidden')};
+  b.className=done?'h-24 rounded-2xl bg-slate-200 dark:bg-slate-800 text-slate-400 flex flex-col items-center justify-center'
+   :'h-24 rounded-2xl bg-white dark:bg-slate-900 border-2 border-indigo-400/40 flex flex-col items-center justify-center shadow active:scale-95';
+  b.innerHTML=done?`<span>🔒</span><span class="text-xs font-bold">Pemain ${i+1}</span><span class="text-[10px] text-emerald-600">Selesai</span>`
+   :`<span class="text-lg font-black text-indigo-600 dark:text-indigo-400">${i+1}</span><span class="text-xs font-bold">Pemain ${i+1}</span><span class="text-[9px] text-slate-400">Buka Kartu</span>`;
+  g.appendChild(b);
+ }
+ $('opened').textContent=`${G.opened.size} / ${G.n}`;
+ $('toDisc').classList.toggle('hidden',G.opened.size!==G.n);
+}
+function closeConfirm(){$('mConfirm').classList.add('hidden');G.pending=null}
+function viewCard(){
+ $('mConfirm').classList.add('hidden');
+ const i=G.pending;if(i===null)return;
+ $('vBadge').textContent=`Pemain ${i+1}`;
+ $('vWord').textContent=G.imp.has(i)?G.impW:G.civ;
+ $('mCard').classList.remove('hidden');
+}
+function closeCard(){
+ if(G.pending!==null)G.opened.add(G.pending);
+ G.pending=null;$('mCard').classList.add('hidden');renderGrid();
+}
+
+function startDiscussion(){show('disc');pickStarter();resetTimer()}
+function pickStarter(){$('starter').textContent=`👤 Pemain ${Math.floor(Math.random()*G.n)+1}`}
+
+function fmt(){const m=Math.floor(G.secs/60),s=G.secs%60;$('time').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
+function adj(d){G.secs=Math.max(0,G.secs+d);fmt()}
+function toggleTimer(){
+ const b=$('tBtn');
+ if(G.run){clearInterval(G.iv);G.run=false;b.textContent='▶ Lanjutkan';return}
+ G.run=true;b.textContent='⏸ Jeda';
+ G.iv=setInterval(()=>{
+  if(G.secs>0){G.secs--;fmt()}
+  if(G.secs<=0){clearInterval(G.iv);G.run=false;b.textContent='▶ Mulai';beep();$('time').textContent='00:00 ⏰'}
+ },1000);
+}
+function resetTimer(){clearInterval(G.iv);G.run=false;G.secs=120;fmt();$('tBtn').textContent='▶ Mulai'}
+function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);g.gain.value=.3;o.frequency.value=587;o.start();o.stop(a.currentTime+.6)}catch(e){}}
+
+function reveal(){
+ const l=[...G.imp].map(x=>x+1).sort((a,b)=>a-b);
+ $('rSum').textContent=`Ada ${l.length} impostor di ronde ini:`;
+ $('rWho').textContent=l.map(x=>'PEMAIN '+x).join(' & ');
+ $('rCiv').textContent=G.civ;$('rImp').textContent=G.impW;
+ $('mReveal').classList.remove('hidden');
+}
+function toSetup(){
+ $('mReveal').classList.add('hidden');resetTimer();
+ $('hdrSub').textContent='Moderator memegang HP';show('setup');
+}
+let rt=null;
+function confirmReset(){
+ const b=$('resetBtn');
+ if(rt){clearTimeout(rt);rt=null;b.textContent='↺';toSetup();return}
+ b.textContent='Yakin?';rt=setTimeout(()=>{rt=null;b.textContent='↺'},2500);
+}
+</script>
+</body>
+</html>
